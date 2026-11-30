@@ -138,14 +138,15 @@ void Soehnle_AC500::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
       if (param->notify.conn_id != this->parent()->get_conn_id())
         break;
 
-      std::string value_str = format_hex_pretty(param->notify.value, param->notify.value_len);
+      char hex_buf[format_hex_pretty_size(32)];
+      const char* value_cstr = format_hex_pretty_to(hex_buf, param->notify.value, param->notify.value_len);
 
       if (param->notify.handle == this->read_handle_) {
-        ESP_LOGV(TAG, "ESP_GATTC_NOTIFY_EVT: handle=0x%x, value=0x%s", param->notify.handle, value_str.c_str());
+        ESP_LOGV(TAG, "ESP_GATTC_NOTIFY_EVT: handle=0x%x, value=0x%s", param->notify.handle, value_cstr);
         this->parseLiveData(param->notify.value, param->notify.value_len);
       }
       if (param->notify.handle == this->r3_handle_) {
-        ESP_LOGW(TAG, "ESP_GATTC_NOTIFY_EVT: handle=0x%x, value=0x%s", param->notify.handle, value_str.c_str());
+        ESP_LOGW(TAG, "ESP_GATTC_NOTIFY_EVT: handle=0x%x, value=0x%s", param->notify.handle, value_cstr);
         /*
 
         Log.e(str, "confirm: " + Arrays.toString(bArr));
@@ -170,7 +171,8 @@ void Soehnle_AC500::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 }
 
 void Soehnle_AC500::parseLiveData(uint8_t *bArr, uint16_t value_len) {
-  std::string rawValue = format_hex_pretty(bArr, value_len);
+  char hex_buf[format_hex_pretty_size(10)];
+  std::string rawValue = format_hex_pretty_to(hex_buf, bArr, value_len);
 
   // No 0, 1, 2
   uint8_t aqi = bArr[3];
@@ -343,9 +345,10 @@ void Soehnle_AC500::set_fan_str(const std::string &speed_str) {
 }
 
 void Soehnle_AC500::write_command_(char b1, char b2, char b3, char b4) {
+  char hex_buf[format_hex_pretty_size(7)];
   uint8_t command[] = {0xaa, 0x03, b1, b2, b3, b4, 0xee};
 
-  ESP_LOGD(TAG, "Write Command: 0x%s", format_hex_pretty(command, 7).c_str());
+  ESP_LOGD(TAG, "Write Command: 0x%s", format_hex_pretty_to(hex_buf, command, 7));
 
   esp_gatt_write_type_t write_type;
   if (this->write_chr_props & ESP_GATT_CHAR_PROP_BIT_WRITE) {
